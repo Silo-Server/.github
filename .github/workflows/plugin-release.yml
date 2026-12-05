@@ -256,13 +256,101 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
+      # A toolchain directive pins the exact Go release. Otherwise the go line
+      # is only a minimum, and the release builds with the newest release of
+      # that Go minor version on go.dev/dl ("go 1.26.0" builds with the
+      # current 1.26.x), or its newest prerelease when it has no stable
+      # release yet. The version is resolved here, against Go's own release
+      # list, and setup-go gets that exact version, so neither its manifest
+      # nor the runner's tool cache can substitute an older one.
+      - name: Choose the Go version from go.mod
+        id: go
+        run: |
+          set -euo pipefail
+          # Top-level directives as Go's go.mod parser reads them: any
+          # whitespace (CR included), comments after //, and nothing inside
+          # a ( ... ) block such as exclude.
+          directive() {
+            awk -v d="$1" '
+              { gsub(/\r/, " "); sub(/\/\/.*/, "") }
+              depth == 0 && $1 == d && NF == 2 && found == "" { found = $2 }
+              $NF == "(" { depth++ }
+              $1 == ")" && depth > 0 { depth-- }
+              END { print found }
+            ' go.mod
+          }
+          toolchain="$(directive toolchain)"
+          go_line="$(directive go)"
+          release='^1\.[0-9]+(\.[0-9]+)?((rc|beta)[0-9]+)?$'
+          if [ -n "$toolchain" ] && [ "$toolchain" != default ]; then
+            if [[ "$toolchain" != go1.* ]] || ! [[ "${toolchain#go}" =~ $release ]]; then
+              echo "::error file=go.mod::toolchain ${toolchain} is not a Go release on go.dev/dl; release builds support only those."
+              exit 1
+            fi
+            want="${toolchain#go}"
+            mode=exact
+          elif [[ "$go_line" =~ $release ]]; then
+            want="$go_line"
+            mode=minor
+          else
+            echo "::error file=go.mod::go.mod has no go directive this workflow can read (found '${go_line}')."
+            exit 1
+          fi
+
+          curl -fsSL --connect-timeout 10 --max-time 60 --retry 3 --retry-all-errors \
+            'https://go.dev/dl/?mode=json&include=all' -o "$RUNNER_TEMP/go-releases.json"
+          version="$(jq -r --arg want "$want" --arg mode "$mode" '
+            def key: capture("^(?<n>1\\.[0-9]+)(\\.(?<p>[0-9]+))?((?<k>rc|beta)(?<r>[0-9]+))?$")
+              | [(.n | split(".")[1] | tonumber), ((.p // "0") | tonumber),
+                 (if .k then 0 else 1 end), (if .k == "rc" then 1 else 0 end),
+                 ((.r // "0") | tonumber)];
+            def minor: split(".")[0:2] | join(".") | sub("(rc|beta)[0-9]+$"; "");
+            [.[] | select(any(.files[]; .os == "linux" and .arch == "amd64"))
+                 | .version | ltrimstr("go")
+                 | select(test("^1\\.[0-9]+(\\.[0-9]+)?((rc|beta)[0-9]+)?$"))] as $all
+            | if $mode == "exact" then
+                ($all | map(select(. == $want)) | first // empty)
+              else
+                # "go 1.N" with no patch admits 1.N prereleases.
+                (if ($want | test("^1\\.[0-9]+$")) then ($want | key | .[2] = 0)
+                 else ($want | key) end) as $min
+                | ($all | map(select(minor == ($want | minor) and key >= $min))) as $ok
+                | (($ok | map(select(test("(rc|beta)") | not))) as $stable
+                   | if ($stable | length) > 0 then $stable else $ok end)
+                | max_by(key) // empty
+              end
+          ' "$RUNNER_TEMP/go-releases.json")"
+          if [ -z "$version" ]; then
+            echo "::error file=go.mod::go.dev/dl lists no Go release for '${want}' (${mode})."
+            exit 1
+          fi
+          # setup-go matches SemVer: 1.27rc1 is 1.27.0-rc.1, and 1.20 is 1.20.0.
+          spec="$(sed -E 's/^(1\.[0-9]+)((rc|beta)[0-9]+)$/\1.0\2/; s/^(1\.[0-9]+)$/\1.0/; s/(rc|beta)([0-9]+)$/-\1.\2/' <<< "$version")"
+          echo "go.mod: go ${go_line:-none}, toolchain ${toolchain:-none}; building with go${version}"
+          {
+            echo "version=${version}"
+            echo "spec=${spec}"
+          } >> "$GITHUB_OUTPUT"
+
       # No module or build cache: a release must not consume cache entries
       # that other workflow runs in the repository could have written.
-      - name: Set up Go from go.mod
+      - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version: ${{ steps.go.outputs.spec }}
           cache: false
+
+      - name: Check the installed Go version
+        env:
+          WANT: go${{ steps.go.outputs.version }}
+        run: |
+          set -euo pipefail
+          # go version, not go env GOVERSION, which Go before 1.16 leaves empty.
+          got="$(go version | awk '{ print $3 }')"
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::setup-go installed ${got}, expected ${WANT}."
+            exit 1
+          fi
 
       - name: Reject silo-plugin-sdk and machine-local replaces
         run: |
