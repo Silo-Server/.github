@@ -79,7 +79,9 @@ Contract:
   dispatch. The dispatch is its own job after the release, so a failed
   dispatch can be re-run alone.
 - Build: one job builds every platform from the main package at the
-  repository root, with Go from `go.mod`,
+  repository root, with the Go release that `go.mod`'s `toolchain` line
+  names, or else the newest patch release of the Go minor version on its `go`
+  line (`go 1.26.0` builds with the current 1.26.x),
   `CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=<version>"`,
   cross-compiled on Ubuntu. A `silo-plugin-sdk` replace, or a replace to an
   absolute or `../` path, in `go.mod` fails the build.
