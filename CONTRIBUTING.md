@@ -8,7 +8,8 @@ external contributors alike.
 ## Before you start
 
 > [!IMPORTANT]
-> Open an issue before implementing features, API or behavior changes, schema
+> Follow the owning repository’s issue rules when it has its own policy.
+> Otherwise, open an issue before features, API or behavior changes, schema
 > changes, large refactors, or anything else that changes product scope.
 > Documentation, typo fixes, and narrow bug fixes in a code repository can go
 > straight to a pull request. Changes to the docs on siloserver.org always go
@@ -49,8 +50,9 @@ in that repository; maintainers make the change from the issue.
 
 ## Prepare a focused change
 
-1. Read the repository README, its local `CONTRIBUTING.md`, and any `AGENTS.md`
-   or `CLAUDE.md` before changing it.
+1. Follow the repository’s agent instructions. Read the README and local
+   contribution sections that apply to the task. Check coordination rules
+   before starting work that requires an issue.
 2. Read the existing implementation and tests in the area you are changing.
 3. Keep one concern per pull request; avoid unrelated cleanup or refactors.
 4. Follow existing patterns and add tests for behavior changes where practical.
@@ -95,6 +97,17 @@ Repository-specific policies may add evidence or validation requirements. "No
 AI used" is a valid disclosure; leaving the disclosure out is not.
 
 ## Open the pull request
+
+Check the repository’s submission rules for your role. Follow
+[validation](#validate-your-change) and [AI disclosure](#ai-assisted-contributions)
+regardless of role. An agent opens a pull request only when the developer
+requests it directly or through a workflow that includes publication.
+
+For visible changes, show the same state before and after, including video
+for motion or timing. Otherwise include the steps, build or commit and a
+short result. Follow the repository’s evidence policy and use an authorized
+channel. Keep credentials, personal details, private infrastructure and
+review media out of commits.
 
 Use a [Conventional Commit](https://www.conventionalcommits.org/) title and fill
 in the pull request template. Link the issue or scope item for non-trivial work;
