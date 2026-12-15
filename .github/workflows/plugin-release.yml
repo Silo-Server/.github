@@ -241,6 +241,9 @@ jobs:
   # output (a matrix cannot return per-leg outputs for a dynamic list).
   build:
     name: Build binaries
+    env:
+      GOWORK: "off"
+      GOTOOLCHAIN: local
     needs: guard
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -259,8 +262,8 @@ jobs:
       # A toolchain directive pins the exact Go release. Otherwise the go line
       # is only a minimum, and the release builds with the newest release of
       # that Go minor version on go.dev/dl ("go 1.26.0" builds with the
-      # current 1.26.x), or its newest prerelease when it has no stable
-      # release yet. The version is resolved here, against Go's own release
+      # current 1.26.x). A prerelease must also meet the minimum.
+      # The version is resolved here, against Go's own release
       # list, and setup-go gets that exact version, so neither its manifest
       # nor the runner's tool cache can substitute an older one.
       - name: Choose the Go version from go.mod
@@ -282,6 +285,10 @@ jobs:
           toolchain="$(directive toolchain)"
           go_line="$(directive go)"
           release='^1\.[0-9]+(\.[0-9]+)?((rc|beta)[0-9]+)?$'
+          if ! [[ "$go_line" =~ $release ]]; then
+            echo "::error file=go.mod::go.mod has no go directive this workflow can read (found '${go_line}')."
+            exit 1
+          fi
           if [ -n "$toolchain" ] && [ "$toolchain" != default ]; then
             if [[ "$toolchain" != go1.* ]] || ! [[ "${toolchain#go}" =~ $release ]]; then
               echo "::error file=go.mod::toolchain ${toolchain} is not a Go release on go.dev/dl; release builds support only those."
@@ -289,12 +296,9 @@ jobs:
             fi
             want="${toolchain#go}"
             mode=exact
-          elif [[ "$go_line" =~ $release ]]; then
+          else
             want="$go_line"
             mode=minor
-          else
-            echo "::error file=go.mod::go.mod has no go directive this workflow can read (found '${go_line}')."
-            exit 1
           fi
 
           curl -fsSL --connect-timeout 10 --max-time 60 --retry 3 --retry-all-errors \
@@ -335,7 +339,7 @@ jobs:
       # No module or build cache: a release must not consume cache entries
       # that other workflow runs in the repository could have written.
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ steps.go.outputs.spec }}
           cache: false
@@ -373,7 +377,6 @@ jobs:
           PLATFORMS: ${{ needs.guard.outputs.platforms }}
           VERSION: ${{ needs.guard.outputs.version }}
           CGO_ENABLED: "0"
-          GOWORK: "off"
           GOFLAGS: -mod=readonly
           GOPROXY: direct
           GOPRIVATE: github.com/Silo-Server/*
