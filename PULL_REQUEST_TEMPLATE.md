@@ -1,7 +1,8 @@
 ## Problem
 
-Related issue: #NNN
-<!-- Use "Related issue: N/A — narrow fix" only when no prior coordination was needed. -->
+Related issue: N/A
+<!-- Bug fixes need no new issue. Link existing work when relevant.
+Check the repository’s eligibility and feature approval rules. -->
 
 What user or maintainer problem does this solve?
 
