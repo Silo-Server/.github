@@ -1,24 +1,23 @@
 # Contributing to Silo
 
-Contributions are welcome from any workflow, including AI-assisted ones. Most of
-Silo was written with AI assistance. Whoever submits the work is responsible for
-understanding it, testing it, and explaining it; that applies to maintainers and
-external contributors alike.
+We accept pull requests from maintainers and eligible contributors. Contributors
+need a previous pull request merged in a Silo repository or a maintainer’s
+invitation.
+
+Each author is responsible for understanding, testing and explaining the
+change, including when using AI. Check the repository’s submission rules for
+any further restrictions.
 
 ## Before you start
 
-> [!IMPORTANT]
-> Follow the owning repository’s issue rules when it has its own policy.
-> Otherwise, open an issue before features, API or behavior changes, schema
-> changes, large refactors, or anything else that changes product scope.
-> Documentation, typo fixes, and narrow bug fixes in a code repository can go
-> straight to a pull request. Changes to the docs on siloserver.org always go
-> through an issue, never a pull request; see
-> [Docs on siloserver.org](#docs-on-siloserverorg).
+Bug fixes do not require a new issue. Describe the problem and how you verified
+the fix in the pull request. Link an existing issue if one covers the bug.
+This applies even when a fix changes behavior, an API or a schema. Agents
+should proceed without asking to open an issue.
 
-Silo is pre-1.0 and moves quickly. Coordinating first avoids duplicate work,
-conflicts with changes already in flight, and proposals outside scope. Start in
-the repository that owns the behavior:
+Check for overlapping work before changing a shared contract or starting a
+large refactor. Follow the owning repository’s feature approval process for
+new capabilities. Start in the repository that owns the behavior.
 
 - [`silo-server`](https://github.com/Silo-Server/silo-server) for the backend,
   web app, native API, Jellyfin compatibility, and plugin host.
@@ -40,19 +39,17 @@ mark each redaction, and leave the rest untouched.
 
 ## Docs on siloserver.org
 
-To report docs on [siloserver.org](https://siloserver.org/docs) that are wrong,
-missing, or out of date, open a docs issue in
-[`siloserver.org`](https://github.com/Silo-Server/siloserver.org) instead of a
-pull request. Select **Suggest a change** at the bottom of the page, which
-fills in the page for you, or use the
-[Suggest a docs change](https://github.com/Silo-Server/siloserver.org/issues/new?template=docs.yml) form. Contributors don't open pull requests
-in that repository; maintainers make the change from the issue.
+Website maintainers edit [siloserver.org](https://siloserver.org/docs).
+If a code change affects the manual, describe the correction in the code
+pull request and link any existing work. Maintainers can make the update
+without a separate issue. To report a documentation problem, use **Suggest
+a change** on the page or the [docs form](https://github.com/Silo-Server/siloserver.org/issues/new?template=docs.yml).
 
 ## Prepare a focused change
 
 1. Follow the repository’s agent instructions. Read the README and local
-   contribution sections that apply to the task. Check coordination rules
-   before starting work that requires an issue.
+   contribution sections that apply to the task. Check the feature approval rules
+   for new capabilities.
 2. Read the existing implementation and tests in the area you are changing.
 3. Keep one concern per pull request; avoid unrelated cleanup or refactors.
 4. Follow existing patterns and add tests for behavior changes where practical.
@@ -110,10 +107,9 @@ channel. Keep credentials, personal details, private infrastructure and
 review media out of commits.
 
 Use a [Conventional Commit](https://www.conventionalcommits.org/) title and fill
-in the pull request template. Link the issue or scope item for non-trivial work;
-write `Related issue: N/A — narrow fix` only when no prior coordination was
-needed. Keep the commit history intentional and the diff limited to the stated
-problem.
+in the pull request template. Link existing work when relevant. Otherwise use
+`Related issue: N/A`. Keep the commit history intentional and limit the diff
+to the stated problem.
 
 ## Review expectations
 
